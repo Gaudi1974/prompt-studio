@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>프롬프트 스튜디오 (Prompt Studio)</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .line-clamp-3 {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body class="bg-[#F8FAFC] text-slate-900 min-h-screen flex flex-col">
+
+  <!-- 인트로 로딩 화면 -->
+  <div id="intro-screen" class="fixed inset-0 z-50 bg-white flex flex-col items-center justify-between py-12 px-6 transition-opacity duration-500">
+    <div></div>
+    <div class="flex flex-col items-center text-center gap-4">
+      <svg viewBox="0 0 40 40" fill="none" class="w-16 h-16 shadow-lg rounded-2xl" aria-label="Prompt Studio Logo">
+        <rect width="40" height="40" rx="12" fill="url(#studio_grad_intro)" />
+        <circle cx="20" cy="20" r="10" stroke="white" stroke-width="2.2" stroke-opacity="0.9" />
+        <path d="M17.5 15.5L25 20L17.5 24.5V15.5Z" fill="white" />
+        <circle cx="29" cy="11" r="2.2" fill="#A5F3FC" />
+        <defs>
+          <linearGradient id="studio_grad_intro" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#4F46E5" />
+            <stop offset="1" stop-color="#7C3AED" />
+          </linearGradient>
+        </defs>
+      </svg>
+      <div class="space-y-1.5">
+        <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">AI Studio</h1>
+        <p class="text-sm sm:text-base font-medium text-slate-500">실시간 프롬프트 생성기</p>
+      </div>
+      <div class="mt-4 w-32 h-1 rounded-full bg-slate-100 overflow-hidden">
+        <div class="h-full w-2/3 bg-indigo-600 rounded-full animate-pulse"></div>
+      </div>
+    </div>
+    <p class="text-xs font-semibold tracking-widest text-slate-400 uppercase">Made by Gaudi1974</p>
+  </div>
+
+  <!-- 메인 앱 컨테이너 -->
+  <div id="app" class="hidden min-h-screen flex-col">
+    <!-- 상단 헤더 -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <svg viewBox="0 0 40 40" fill="none" class="w-9 h-9 shrink-0">
+            <rect width="40" height="40" rx="12" fill="url(#studio_grad_hdr)" />
+            <circle cx="20" cy="20" r="10" stroke="white" stroke-width="2.2" stroke-opacity="0.9" />
+            <path d="M17.5 15.5L25 20L17.5 24.5V15.5Z" fill="white" />
+            <circle cx="29" cy="11" r="2.2" fill="#A5F3FC" />
+            <defs>
+              <linearGradient id="studio_grad_hdr" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#4F46E5" />
+                <stop offset="1" stop-color="#7C3AED" />
+              </linearGradient>
+            </defs>
+          </svg>
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base font-extrabold text-slate-900 truncate">프롬프트 스튜디오</h1>
+        <!-- 이미지 / 동영상 / 음악 모드 전환 -->
+        <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80">
+          <button id="btn-mode-image" onclick="setMode('image')" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-slate-900">
+            <i data-lucide="image" class="w-3.5 h-3.5"></i>
+            <span>이미지</span>
+          </button>
+          <button id="btn-mode-video" onclick="setMode('video')" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-white text-indigo-600 shadow-sm">
+            <i data-lucide="video" class="w-3.5 h-3.5"></i>
+            <span>동영상</span>
+          </button>
+          <button id="btn-mode-music" onclick="setMode('music')" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-slate-900">
+            <i data-lucide="music" class="w-3.5 h-3.5"></i>
+            <span>음악</span>
+          </button>
+        </div>
+
+        <!-- 우측 유틸 버튼 (데스크톱/태블릿) -->
+        <div class="hidden md:flex items-center gap-2">
+          <button onclick="openDrawer(true)" class="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors">
+            <i data-lucide="bookmark" class="w-3.5 h-3.5 text-slate-500"></i>
+            <span>저장함 (<span id="saved-count">0</span>)</span>
+          </button>
+          <button onclick="openQa(true)" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs font-semibold shadow-sm hover:shadow-md transition-all">
+            <span class="relative flex h-2 w-2">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+            </span>
+            <i data-lucide="message-circle-question" class="w-3.5 h-3.5"></i>
+            <span>실시간 질문하기</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 메인 2컬럼 레이아웃 -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 pb-24 md:pb-8 grid grid-cols-1 md:grid-cols-12 gap-5 sm:gap-6 items-start">
+      <!-- 좌측: 설정 영역 -->
+      <section id="section-build" class="md:col-span-6 space-y-5">
+        <!-- 1. 장면 설명 입력 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+          <div class="flex items-center gap-2 text-xs font-bold text-slate-800">
+            <i data-lucide="wand-2" class="w-4 h-4 text-indigo-600"></i>
+            <span>장면 설명 입력 (자동 배경 · 조명 분석)</span>
+          </div>
+          <div class="flex gap-2">
+            <input id="input-scene" type="text" placeholder="예: 서울의 밤 거리를 걷는 사람들"
+              class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" />
+            <button onclick="applySceneInput()" class="shrink-0 flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 transition-colors">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              <span>적용</span>
+            </button>
+          </div>
+          <div id="presets-container" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- 2. 타겟 AI 모델 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+          <div class="flex items-center gap-2 text-xs font-bold text-slate-800">
+            <i data-lucide="sparkles" class="w-4 h-4 text-indigo-600"></i>
+            <span id="model-section-title">타겟 AI 모델 (동영상 6종)</span>
+          </div>
+          <div id="models-container" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+        </div>
+
+        <!-- 3. 화면 비율 (10종) -->
+        <div id="ratios-card" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+          <div class="flex items-center gap-2 text-xs font-bold text-slate-800">
+            <i data-lucide="maximize-2" class="w-4 h-4 text-indigo-600"></i>
+            <span>화면 비율 & 용도 (10종)</span>
+          </div>
+          <div id="ratios-container" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
+        </div>
+
+        <!-- 4. 조명 · 샷 사이즈 · 렌즈 -->
+        <div id="camera-card" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+          <div class="space-y-2">
+            <div class="flex items-center gap-2 text-xs font-bold text-slate-800">
+              <i data-lucide="sun" class="w-4 h-4 text-amber-500"></i>
+              <span>조명 (10종)</span>
+            </div>
+            <div id="lightings-container" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex items-center gap-2 text-xs font-bold text-slate-800">
+              <i data-lucide="camera" class="w-4 h-4 text-indigo-600"></i>
+              <span>샷 사이즈 (9종)</span>
+            </div>
+            <div id="shots-container" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex items-center gap-2 text-xs font-bold text-slate-800">
+              <i data-lucide="aperture" class="w-4 h-4 text-indigo-600"></i>
+              <span>렌즈 (9종)</span>
+            </div>
+            <div id="lenses-container" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+
+        <!-- 5. 동영상 전용 옵션 -->
+        <div id="video-options-card" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-5">
+          <!-- 동영상 스타일 -->
+          <div class="space-y-2">
+            <div class="flex items-center gap-2 text-xs font-bold text-slate-800">
+              <i data-lucide="clapperboard" class="w-4 h-4 text-indigo-600"></i>
+              <span>AI 동영상 스타일</span>
+            </div>
+            <div id="video-styles-container" class="grid grid-cols-3 gap-2"></div>
+          </div>
+
+          <!-- 길이 & FPS -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="space-y-2">
+              <div class="flex items-center gap-2 text-xs font-bold text-slate-800">
+                <i data-lucide="clock" class="w-4 h-4 text-indigo-600"></i>
+                <span>동영상 길이</span>
+              </div>
+              <div id="durations-container" class="flex flex-wrap gap-1.5"></div>
+            </div>
+            <div class="space-y-2">
+              <div class="flex items-center gap-2 text-xs font-bold text-slate-800">
+                <i data-lucide="film" class="w-4 h-4 text-indigo-600"></i>
+                <span>프레임 (FPS)</span>
+              </div>
+              <div id="fps-container" class="flex flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+
+          <!-- 카메라 무빙 -->
+          <div class="space-y-2">
+            <div class="flex items-center gap-2 text-xs font-bold text-slate-800">
+              <i data-lucide="move" class="w-4 h-4 text-indigo-600"></i>
+              <span>카메라 무빙 (7종)</span>
+            </div>
+            <div id="motions-container" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <!-- 카메라 앵글 -->
+          <div class="space-y-2">
+            <div class="flex items-center gap-2 text-xs font-bold text-slate-800">
+              <i data-lucide="eye" class="w-4 h-4 text-indigo-600"></i>
+              <span>카메라 앵글 (7종)</span>
+            </div>
+            <div id="angles-container" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <!-- 배경음악(BGM) -->
+          <div class="space-y-3 pt-3 border-t border-slate-100">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2 text-xs font-bold text-slate-800">
+                <i data-lucide="music" class="w-4 h-4 text-indigo-600"></i>
+                <span>배경음악 (BGM) 찾기 & 추가</span>
+              </div>
+              <a id="pixabay-link" href="https://pixabay.com/music/search/cinematic/" target="_blank" rel="noreferrer" class="text-[11px] text-indigo-600 hover:underline font-medium">
+                Pixabay 음원 ↗
+              </a>
+            </div>
+            <div class="relative">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="bgm-search" type="text" placeholder="BGM 검색 (예: 피아노, 신스)"
+                class="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div id="bgm-moods-container" class="flex flex-wrap gap-1"></div>
+            <div id="bgm-list-container" class="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto"></div>
+            <div class="flex gap-2">
+              <input id="custom-bgm-input" type="text" placeholder="원하는 BGM 분위기 직접 입력"
+                class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button onclick="addCustomBgm()" class="shrink-0 flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>추가</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. 음악 전용 옵션 -->
+        <div id="music-options-card" class="hidden bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+          <div class="space-y-2">
+            <div class="flex items-center gap-2 text-xs font-bold text-slate-800">
+              <i data-lucide="disc-3" class="w-4 h-4 text-indigo-600"></i>
+              <span>음악 장르</span>
+            </div>
+            <div id="music-genres-container" class="flex flex-wrap gap-1.5"></div>
+          </div>
+          <div class="space-y-2">
+            <div class="flex items-center gap-2 text-xs font-bold text-slate-800">
+              <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
+              <span>무드 / 분위기</span>
+            </div>
+            <div id="music-moods-container" class="flex flex-wrap gap-1.5"></div>
+          </div>
+          <div class="space-y-2 pt-3 border-t border-slate-100">
+            <div class="flex items-center gap-2 text-xs font-bold text-slate-800">
+              <i data-lucide="audio-lines" class="w-4 h-4 text-indigo-600"></i>
+              <span>보컬 여부</span>
+            </div>
+            <div id="music-vocal-container" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+
+        <!-- 7. 나레이션 · 배우 · 감정 · 자막 (항상 표시) -->
+        <div id="cast-options-card" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+          <!-- 나레이션 카테고리 -->
+          <div class="space-y-2">
+            <div class="flex items-center gap-2 text-xs font-bold text-slate-800">
+              <i data-lucide="mic" class="w-4 h-4 text-indigo-600"></i>
+              <span>나레이션 (Narration)</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="space-y-1.5">
+                <div class="text-[11px] font-semibold text-slate-500">성별</div>
+                <div id="narration-gender-container" class="flex flex-wrap gap-1.5"></div>
+              </div>
+              <div class="space-y-1.5">
+                <div class="text-[11px] font-semibold text-slate-500">나이</div>
+                <div id="narration-age-container" class="flex flex-wrap gap-1.5"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 배우 카테고리 -->
+          <div class="space-y-2 pt-3 border-t border-slate-100">
+            <div class="flex items-center gap-2 text-xs font-bold text-slate-800">
+              <i data-lucide="user" class="w-4 h-4 text-indigo-600"></i>
+              <span>배우 (Actor)</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="space-y-1.5">
+                <div class="text-[11px] font-semibold text-slate-500">성별</div>
+                <div id="actor-gender-container" class="flex flex-wrap gap-1.5"></div>
+              </div>
+              <div class="space-y-1.5">
+                <div class="text-[11px] font-semibold text-slate-500">나이</div>
+                <div id="actor-age-container" class="flex flex-wrap gap-1.5"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 감정 카테고리 -->
+          <div class="space-y-2 pt-3 border-t border-slate-100">
+            <div class="flex items-center gap-2 text-xs font-bold text-slate-800">
+              <i data-lucide="heart" class="w-4 h-4 text-rose-500"></i>
+              <span>감정 (Emotion)</span>
+            </div>
+            <div id="emotions-container" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <!-- 자막 카테고리 -->
+          <div class="space-y-2 pt-3 border-t border-slate-100">
+            <div class="flex items-center gap-2 text-xs font-bold text-slate-800">
+              <i data-lucide="subtitles" class="w-4 h-4 text-indigo-600"></i>
+              <span>자막 (Subtitle)</span>
+            </div>
+            <div id="subtitles-container" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 우측: 프롬프트 출력 -->
+      <section id="section-output" class="hidden md:block md:col-span-6 md:sticky md:top-24 space-y-5">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+            <div id="output-tabs" class="flex items-center gap-1"></div>
+            <label class="flex items-center gap-1.5 text-[11px] font-medium text-slate-600 cursor-pointer">
+              <input id="toggle-credit" type="checkbox" checked onchange="toggleCredit(this.checked)" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              <span>서명 포함</span>
+            </label>
+          </div>
+
+          <div class="p-4 sm:p-5">
+            <pre id="output-text" class="whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-slate-800 bg-slate-50 border border-slate-200/80 rounded-xl p-4 max-h-80 overflow-y-auto"></pre>
+
+            <div class="mt-4 grid grid-cols-2 gap-2.5">
+              <button onclick="copyActiveOutput()" class="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition-colors">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                <span>현재 탭 복사</span>
+              </button>
+              <button onclick="saveSnapshot()" class="flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-bold hover:bg-slate-50 transition-colors">
+                <i data-lucide="bookmark" class="w-3.5 h-3.5"></i>
+                <span>저장함에 보관</span>
+              </button>
+            </div>
+
+            <button onclick="copyAndOpenModel()" class="mt-2.5 w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs font-bold shadow-sm hover:shadow-md transition-all">
+              <i data-lucide="external-link" class="w-4 h-4"></i>
+              <span id="open-model-btn-text">복사하고 Google Flow (Veo) 열기</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 배포 안내 카드 -->
+        <div class="bg-indigo-50/70 rounded-2xl border border-indigo-100 p-4 text-xs text-indigo-900 space-y-1.5">
+          <div class="font-bold flex items-center gap-1.5">
+            <i data-lucide="info" class="w-4 h-4 text-indigo-600"></i>
+            <span>웹 공유 안내</span>
+          </div>
+          <p class="text-[11px] leading-relaxed text-indigo-800/90">
+            이 파일은 별도 설치 없이 브라우저에서 바로 열립니다. <strong>Netlify Drop</strong> 등에 업로드해 URL을 카카오톡으로 공유하면 누구나 본인 계정으로 AI 서비스를 열어 프롬프트를 사용할 수 있습니다.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <!-- 우측 하단 플로팅 버튼 (데스크톱/태블릿) -->
+    <button onclick="openQa(true)" class="hidden md:flex fixed bottom-6 right-6 z-40 items-center gap-2 px-4 py-2.5 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs font-semibold shadow-lg hover:shadow-xl transition-all">
+      <span class="relative flex h-2 w-2">
+        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75"></span>
+        <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+      </span>
+      <i data-lucide="help-circle" class="w-4 h-4"></i>
+      <span>실시간 질문하기</span>
+    </button>
+
+    <!-- 모바일 전용 하단 고정 네비게이션 바 -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 grid grid-cols-4 h-16 px-2">
+      <button id="mob-tab-build" onclick="setMobileTab('build')" class="flex flex-col items-center justify-center gap-1 text-[10px] font-semibold text-indigo-600">
+        <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+        <span>설정</span>
+      </button>
+      <button id="mob-tab-output" onclick="setMobileTab('output')" class="flex flex-col items-center justify-center gap-1 text-[10px] font-semibold text-slate-500">
+        <i data-lucide="terminal" class="w-4 h-4"></i>
+        <span>프롬프트</span>
+      </button>
+      <button onclick="openDrawer(true)" class="flex flex-col items-center justify-center gap-1 text-[10px] font-semibold text-slate-500">
+        <i data-lucide="bookmark" class="w-4 h-4"></i>
+        <span>저장함</span>
+      </button>
+      <button onclick="openQa(true)" class="flex flex-col items-center justify-center gap-1 text-[10px] font-semibold text-slate-500">
+        <i data-lucide="message-circle-question" class="w-4 h-4"></i>
+        <span>질문하기</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- 저장함 드로어 -->
+  <div id="drawer-saved" class="hidden fixed inset-0 z-50 flex justify-end bg-slate-900/30 backdrop-blur-[2px]">
+    <aside class="w-full max-w-sm bg-white h-full shadow-2xl flex flex-col">
+      <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+        <div class="flex items-center gap-2 font-bold text-sm text-slate-900">
+          <i data-lucide="bookmark" class="w-4 h-4 text-indigo-600"></i>
+          <span>프롬프트 저장함</span>
+        </div>
+        <button onclick="openDrawer(false)" class="p-1.5 rounded-lg hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4 text-slate-500"></i>
+        </button>
+      </div>
+      <div id="saved-list" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+    </aside>
+  </div>
+
+  <!-- 실시간 질문하기 (용어 가이드) 드로어 -->
+  <div id="drawer-qa" class="hidden fixed inset-0 z-50 flex justify-end bg-slate-900/30 backdrop-blur-[2px]">
+    <aside class="w-full max-w-md bg-white h-full shadow-2xl flex flex-col">
+      <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div class="flex items-center gap-2">
+          <i data-lucide="message-circle-question" class="w-5 h-5 text-indigo-600"></i>
+          <span class="font-bold text-sm text-slate-900">실시간 질문하기</span>
+          <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">Guide</span>
+        </div>
+        <button onclick="openQa(false)" class="p-1.5 rounded-lg hover:bg-slate-200">
+          <i data-lucide="x" class="w-4 h-4 text-slate-600"></i>
+        </button>
+      </div>
+      <div id="qa-messages" class="flex-1 overflow-y-auto p-4 space-y-3">
+        <div class="flex justify-start">
+          <div class="max-w-[85%] px-3.5 py-2.5 rounded-2xl rounded-bl-sm bg-slate-100 text-slate-800 text-xs leading-relaxed">
+            안녕하세요! 아래 빠른 질문을 누르거나 궁금한 촬영·프롬프트 용어(예: 아나모픽, 달리 인, 골든아워, FPS, 로우키)를 입력해 보세요.
+          </div>
+        </div>
+      </div>
+      <div class="p-3 border-t border-slate-100 space-y-2 bg-white">
+        <div class="flex flex-wrap gap-1.5">
+          <button onclick="askQa('아나모픽 렌즈가 뭐야?')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-[10px] font-semibold text-slate-600">아나모픽 렌즈가 뭐야?</button>
+          <button onclick="askQa('달리 인과 줌인의 차이')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-[10px] font-semibold text-slate-600">달리 인과 줌인의 차이</button>
+          <button onclick="askQa('골든아워 조명 팁')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-[10px] font-semibold text-slate-600">골든아워 조명 팁</button>
+        </div>
+        <div class="flex gap-2">
+          <input id="qa-input" type="text" placeholder="모르는 용어를 입력해 보세요"
+            class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <button onclick="askQa()" class="px-3.5 py-2.5 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700">
+            <i data-lucide="send" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div id="toast" class="hidden fixed bottom-20 right-4 md:right-6 left-4 md:left-auto z-50 flex items-center justify-center md:justify-start gap-2 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-medium shadow-xl">
+    <i data-lucide="check" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+    <span id="toast-msg"></span>
+  </div>
+
+  <script>
+    // --- 데이터 상수 ---
+    const IMAGE_MODELS = [
+      { id: 'imagefx', name: 'Google ImageFX', url: 'https://labs.google/fx/tools/image-fx', desc: '구글 무료 고화질 실사' },
+      { id: 'midjourney', name: 'Midjourney v6', url: 'https://www.midjourney.com', desc: '고품질 아트워크·실사' },
+      { id: 'flux', name: 'Flux / Imagen', url: 'https://aistudio.google.com', desc: '자연어·텍스트 강점' },
+      { id: 'muse', name: 'Google Muse', url: 'https://aistudio.google.com', desc: '빠른 아이디어 시각화' },
+      { id: 'sdxl', name: 'SDXL / ComfyUI', url: 'https://github.com/comfyanonymous/ComfyUI', desc: '로컬·세부 제어' },
+      { id: 'dalle3', name: 'DALL·E 3', url: 'https://chatgpt.com', desc: '대화형 쉬운 생성' },
+      { id: 'ideogram', name: 'Ideogram v2', url: 'https://ideogram.ai', desc: '포스터·타이포그래피' },
+    ];
+
+    const VIDEO_MODELS = [
+      { id: 'veo', name: 'Google Flow (Veo)', url: 'https://labs.google/fx/tools/flow', desc: '시네마틱 영상·SFX' },
+      { id: 'minimax', name: 'Minimax H3 Lite', url: 'https://hailuoai.video', desc: '자연스러운 인물 모션' },
+      { id: 'runway', name: 'Runway Gen-3', url: 'https://runwayml.com', desc: '정교한 카메라 제어' },
+      { id: 'kling', name: 'Kling AI', url: 'https://klingai.com', desc: '역동적인 물리 액션' },
+      { id: 'sora', name: 'Sora', url: 'https://sora.com', desc: '고해상도 스토리텔링' },
+      { id: 'luma', name: 'Luma Dream Machine', url: 'https://lumalabs.ai/dream-machine', desc: '빠른 3D·공간 이동' },
+    ];
+
+    const MUSIC_MODELS = [
+      { id: 'flowmusic', name: 'Google Flow Music', url: 'https://labs.google/fx/tools/music-fx', desc: '구글 무료 AI 음악 생성' },
+      { id: 'suno', name: 'Suno AI', url: 'https://suno.com', desc: '보컬·작곡 완성형' },
+      { id: 'udio', name: 'Udio', url: 'https://www.udio.com', desc: '고음질 사운드 제작' },
+    ];
+
+    const MUSIC_GENRES = [
+      { id: 'cinematic', ko: '시네마틱', en: 'cinematic orchestral soundtrack' },
+      { id: 'lofi', ko: 'Lo-Fi 힙합', en: 'lo-fi chill hip-hop beat' },
+      { id: 'citypop', ko: '시티팝', en: '80s retro city pop' },
+      { id: 'synthwave', ko: '신스웨이브', en: 'neon synthwave electronic' },
+      { id: 'acoustic', ko: '어쿠스틱 포크', en: 'warm acoustic indie folk' },
+      { id: 'jazz', ko: '재즈', en: 'smooth late-night jazz' },
+      { id: 'kpop', ko: 'K-Pop', en: 'modern catchy K-pop' },
+      { id: 'ambient', ko: '앰비언트', en: 'dreamy atmospheric ambient' },
+    ];
+
+    const MUSIC_MOODS = [
+      { id: 'warm', ko: '따뜻함·감성', en: 'warm, nostalgic, emotional' },
+      { id: 'epic', ko: '웅장함', en: 'epic, soaring, dramatic' },
+      { id: 'calm', ko: '차분함·힐링', en: 'calm, peaceful, relaxing' },
+      { id: 'upbeat', ko: '신나는·경쾌', en: 'upbeat, energetic, uplifting' },
+      { id: 'dark', ko: '긴장·미스터리', en: 'dark, tense, mysterious' },
+    ];
+
+    const GENDERS = [
+      { id: 'male', ko: '남성', en: 'male' },
+      { id: 'female', ko: '여성', en: 'female' },
+    ];
+
+    const AGES = [
+      { id: '10s', ko: '10대', en: 'teens' },
+      { id: '20s', ko: '20대', en: '20s' },
+      { id: '30s', ko: '30대', en: '30s' },
+      { id: '40s', ko: '40대', en: '40s' },
+      { id: '50s', ko: '50대', en: '50s' },
+      { id: '60s', ko: '60대', en: '60s' },
+    ];
+
+    const EMOTIONS = [
+      { id: 'sad', ko: '슬픔', en: 'sad and melancholic' },
+      { id: 'joy', ko: '기쁨', en: 'joyful and bright' },
+      { id: 'angry', ko: '화남', en: 'angry and upset' },
+      { id: 'pleasure', ko: '즐거움', en: 'cheerful and delighted' },
+      { id: 'annoyed', ko: '짜증', en: 'annoyed and irritated' },
+      { id: 'rage', ko: '분노', en: 'furious and intense rage' },
+    ];
+
+    const SUBTITLES = [
+      { id: 'all', ko: '전체', en: 'full subtitles included' },
+      { id: 'none', ko: '없음', en: 'no subtitles' },
+    ];
+
+    const MUSIC_VOCALS = [
+      { id: 'inst', ko: '인스트루멘탈 (연주곡)', en: 'instrumental only, no vocals' },
+      { id: 'female', ko: '여성 보컬', en: 'soft airy female vocals' },
+      { id: 'male', ko: '남성 보컬', en: 'warm expressive male vocals' },
+    ];
+
+    const ASPECT_RATIOS = [
+      { value: '16:9', label: '16:9', usage: '유튜브용' },
+      { value: '9:16', label: '9:16', usage: '릴스 · 쇼츠용' },
+      { value: '1:1', label: '1:1', usage: '인스타 피드용' },
+      { value: '4:5', label: '4:5', usage: '인스타 세로용' },
+      { value: '3:4', label: '3:4', usage: '세로 카드 · 프로필용' },
+      { value: '4:3', label: '4:3', usage: '클래식 · TV용' },
+      { value: '3:2', label: '3:2', usage: 'DSLR · 사진용' },
+      { value: '2:3', label: '2:3', usage: '포스터 · 표지용' },
+      { value: '5:4', label: '5:4', usage: '인쇄 · 액자용' },
+      { value: '21:9', label: '21:9', usage: '영화 와이드용' },
+    ];
+
+    const LIGHTINGS = [
+      { id: 'golden', ko: '골든아워', en: 'warm golden hour sunlight, soft long shadows' },
+      { id: 'blue', ko: '블루아워', en: 'cool twilight blue hour lighting, calm atmosphere' },
+      { id: 'neon', ko: '네온 야간', en: 'vibrant neon night lighting reflecting on wet surfaces' },
+      { id: 'natural', ko: '부드러운 자연광', en: 'soft diffused natural daylight' },
+      { id: 'rim', ko: '스튜디오 림라이트', en: 'dramatic studio rim lighting separating the subject' },
+      { id: 'volumetric', ko: '볼류메트릭 빛내림', en: 'volumetric god rays piercing through atmospheric haze' },
+      { id: 'lowkey', ko: '시네마틱 로우키', en: 'cinematic low-key chiaroscuro lighting, deep shadows' },
+      { id: 'highkey', ko: '하이키(밝고 화사)', en: 'bright airy high-key lighting, clean minimal tone' },
+      { id: 'candle', ko: '촛불·앰버 웜톤', en: 'warm amber candlelight glow, intimate cozy mood' },
+      { id: 'noon', ko: '강렬한 정오 태양', en: 'harsh bright midday sunlight, crisp high contrast' },
+    ];
+
+    const SHOT_SIZES = [
+      { id: 'ews', ko: '익스트림 와이드', en: 'extreme wide shot' },
+      { id: 'ws', ko: '와이드 샷', en: 'wide establishing shot' },
+      { id: 'fs', ko: '풀 샷(전신)', en: 'full body shot' },
+      { id: 'cs', ko: '카우보이 샷', en: 'cowboy shot' },
+      { id: 'ms', ko: '미디엄 샷', en: 'medium shot' },
+      { id: 'mcu', ko: '미디엄 클로즈업', en: 'medium close-up shot' },
+      { id: 'cu', ko: '클로즈업', en: 'close-up shot' },
+      { id: 'ecu', ko: '익스트림 클로즈업', en: 'extreme close-up detail shot' },
+      { id: 'ots', ko: '오버 더 숄더', en: 'over-the-shoulder shot' },
+    ];
+
+    const LENSES = [
+      { id: '14mm', ko: '14mm 초광각', en: '14mm ultra-wide angle lens' },
+      { id: '24mm', ko: '24mm 광각', en: '24mm wide angle lens' },
+      { id: '35mm', ko: '35mm 시네마', en: '35mm cinematic prime lens' },
+      { id: '50mm', ko: '50mm 표준', en: '50mm natural standard lens' },
+      { id: '85mm', ko: '85mm 인물', en: '85mm portrait lens with creamy bokeh' },
+      { id: '135mm', ko: '135mm 망원', en: '135mm telephoto compression lens' },
+      { id: 'anamorphic', ko: '아나모픽(영화)', en: 'anamorphic cinema lens with subtle horizontal flares' },
+      { id: 'macro', ko: '매크로(접사)', en: 'macro lens capturing razor-sharp micro textures' },
+      { id: 'tiltshift', ko: '틸트-시프트', en: 'tilt-shift miniature perspective lens' },
+    ];
+
+    const VIDEO_STYLES = [
+      { id: 'cinema', ko: '시네마', en: 'cinematic film look, rich color grading, 35mm film texture', icon: 'clapperboard' },
+      { id: 'anime', ko: '애니', en: 'high-budget Japanese anime style, fluid hand-drawn animation, vibrant cel shading', icon: 'palette' },
+      { id: 'live', ko: '실사', en: 'ultra-realistic live-action footage, authentic raw camera realism', icon: 'video' },
+    ];
+
+    const DURATIONS = ['5초', '10초', '15초', '30초', '1분'];
+    const FPS_OPTIONS = ['24fps', '34fps', '60fps'];
+
+    const CAMERA_MOTIONS = [
+      { id: 'pan', ko: '팬 (Pan)', en: 'smooth horizontal camera pan' },
+      { id: 'tilt', ko: '틸트 (Tilt)', en: 'slow vertical camera tilt' },
+      { id: 'roll', ko: '롤 (Roll)', en: 'subtle cinematic camera roll' },
+      { id: 'dollyin', ko: '달리 인 (Dolly In)', en: 'smooth forward dolly-in movement' },
+      { id: 'zoomin', ko: '줌인 (Zoom In)', en: 'gradual optical zoom-in' },
+      { id: 'tracking', ko: '트래킹 (Tracking)', en: 'steady side tracking shot following the subject' },
+      { id: 'arc', ko: '아크 (Arc)', en: 'graceful orbital arc shot around the subject' },
+    ];
+
+    const CAMERA_ANGLES = [
+      { id: 'eye', ko: '아이레벨', en: 'eye-level camera angle' },
+      { id: 'high', ko: '하이앵글', en: 'high-angle shot looking down' },
+      { id: 'low', ko: '로우앵글', en: 'dramatic low-angle shot looking up' },
+      { id: 'dutch', ko: '더치앵글', en: 'tilted Dutch angle for tension' },
+      { id: 'bird', ko: '버즈아이 뷰', en: "aerial bird's-eye top-down view" },
+      { id: 'ots', ko: '오버더숄더', en: 'over-the-shoulder perspective' },
+      { id: 'pov', ko: 'POV', en: 'immersive first-person POV shot' },
+    ];
+
+    const QUICK_PRESETS = [
+      {
+        label: '여름 해변가',
+        text: '여름 해변가에서 비키니를 입은 여성들이 노을빛 아래 웃으며 시간을 보내는 모습',
+        subjectEn: 'a group of glamorous women enjoying sunset on the beach',
+        locationEn: 'sunny summer sandy beach with gentle turquoise ocean waves and open horizon',
+        locationKo: '화창한 여름 해변가와 잔잔한 파도',
+        lighting: 'golden',
+      },
+      {
+        label: '비 오는 서울 밤',
+        text: '비 오는 밤 서울 네온 골목을 투명 우산을 쓰고 걷는 사람',
+        subjectEn: 'a stylish person walking slowly holding a clear umbrella',
+        locationEn: 'rainy night back alley in Seoul, wet asphalt reflecting glowing neon signs',
+        locationKo: '비 오는 밤 네온사인이 반사되는 서울 뒷골목',
+        lighting: 'neon',
+      },
+      {
+        label: '오후 한옥 마당',
+        text: '따뜻한 오후 햇살이 드는 고즈넉한 한옥 마당에서 차를 마시는 풍경',
+        subjectEn: 'a serene tea ceremony scene with warm rising steam',
+        locationEn: 'traditional Korean hanok courtyard with wooden veranda and quiet garden',
+        locationKo: '고즈넉한 전통 한옥 마당',
+        lighting: 'natural',
+      },
+    ];
+
+    let bgmList = [
+      { id: 'none', title: '없음 (효과음/SFX만)', mood: '없음', en: 'realistic foley SFX and ambient environmental audio only, no music' },
+      { id: 'lofi', title: 'Lo-Fi 감성 비트', mood: '감성/잔잔', en: 'warm nostalgic lo-fi chill beats in background' },
+      { id: 'piano', title: '미니멀 피아노', mood: '감성/잔잔', en: 'soft emotional solo piano melody' },
+      { id: 'acoustic', title: '어쿠스틱 기타', mood: '감성/잔잔', en: 'gentle sunlit acoustic guitar soundtrack' },
+      { id: 'orchestra', title: '웅장한 오케스트라', mood: '웅장/시네마', en: 'epic sweeping cinematic orchestral score' },
+      { id: 'hans', title: '시네마틱 드론/브라스', mood: '웅장/시네마', en: 'deep atmospheric synth drone with soaring brass' },
+      { id: 'synthwave', title: '레트로 신스웨이브', mood: '신나는/트렌디', en: 'energetic neon synthwave electronic beat' },
+      { id: 'citypop', title: '시티팝 그루브', mood: '신나는/트렌디', en: 'upbeat breezy 80s city pop groove' },
+      { id: 'house', title: '트렌디 딥하우스', mood: '신나는/트렌디', en: 'modern stylish deep house rhythm' },
+      { id: 'darksynth', title: '다크 스릴러 펄스', mood: '긴장/다크', en: 'tense pulsing dark ambient thriller soundtrack' },
+    ];
+    const BGM_MOODS = ['전체', '감성/잔잔', '웅장/시네마', '신나는/트렌디', '긴장/다크'];
+
+    const QA_DICT = [
+      { keys: ['아나모픽', 'anamorphic'], answer: '아나모픽(Anamorphic) 렌즈는 영화처럼 좌우가 넓고 수평 빛 번짐(플레어)과 타원형 보케를 만들어 주는 시네마 전용 렌즈입니다.' },
+      { keys: ['달리', '줌인', '차이'], answer: '달리 인(Dolly In)은 카메라 자체가 앞으로 이동해 공간감과 원근감이 살아나고, 줌인(Zoom In)은 제자리에서 렌즈 초점거리만 당겨 평면적으로 확대됩니다.' },
+      { keys: ['골든아워', 'golden'], answer: '골든아워는 일출 직후·일몰 직전의 따뜻하고 긴 그림자가 생기는 시간대입니다. 인물 피부 톤과 감성적인 분위기를 살릴 때 최고입니다.' },
+      { keys: ['fps', '프레임'], answer: '24fps는 영화 같은 자연스러운 모션, 34fps는 부드러움과 현실감의 중간, 60fps는 매우 매끄럽거나 슬로우 모션용으로 적합합니다.' },
+      { keys: ['로우키', 'lowkey'], answer: '로우키(Low-key) 조명은 어두운 배경과 깊은 그림자를 강조해 미스터리하고 고급스러운 영화 분위기를 만드는 기법입니다.' },
+    ];
+
+    // --- 앱 상태 ---
+    const state = {
+      mode: 'video',
+      mobileTab: 'build',
+      outputTab: 'en',
+      imageModelId: 'imagefx',
+      videoModelId: 'veo',
+      musicModelId: 'flowmusic',
+      scene: {
+        subjectKo: '비 오는 밤 서울 거리를 걷는 사람들',
+        subjectEn: 'people walking gracefully along the city street holding umbrellas',
+        locationKo: '네온사인이 반사되는 비 오는 서울 밤거리',
+        locationEn: 'rainy night street in Seoul, wet asphalt reflecting glowing neon signs',
+      },
+      aspectRatio: '16:9',
+      lightingId: 'neon',
+      shotSizeId: 'ws',
+      lensId: '35mm',
+      includeCredit: true,
+      videoStyleId: 'cinema',
+      duration: '10초',
+      fps: '24fps',
+      motionId: 'tracking',
+      angleId: 'eye',
+      selectedBgmId: 'none',
+      bgmSearch: '',
+      bgmMood: '전체',
+      musicGenreId: 'cinematic',
+      musicMoodId: 'warm',
+      narrationGenderId: 'female',
+      narrationAgeId: '30s',
+      actorGenderId: 'male',
+      actorAgeId: '30s',
+      emotionId: 'joy',
+      subtitleId: 'all',
+      musicVocalId: 'inst',
+      savedItems: [],
+    };
+
+    try {
+      const stored = localStorage.getItem('prompt_studio_html_saved');
+      if (stored) state.savedItems = JSON.parse(stored);
+    } catch {}
+
+    // --- 유틸 ---
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+
+    function copyText(text, msg = '프롬프트가 복사되었습니다.') {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(msg);
+      } catch {
+        showToast('복사에 실패했습니다.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function parseKoreanInput(raw) {
+      const t = raw.trim();
+      const res = {
+        subjectKo: t,
+        subjectEn: `cinematic scene featuring: ${t}`,
+        locationEn: 'atmospheric cinematic environment matching the subject',
+        locationKo: '장면에 어울리는 시네마틱 배경',
+        lighting: null,
+      };
+      if (/해변|바다|비치|파도|비키니|수영장/.test(t)) {
+        res.locationEn = 'sunny summer sandy beach with turquoise ocean waves';
+        res.locationKo = '여름 해변가와 에메랄드빛 바다';
+        res.lighting = 'golden';
+      } else if (/한옥|전통|기와|마당/.test(t)) {
+        res.locationEn = 'traditional Korean hanok courtyard with warm wooden texture';
+        res.locationKo = '전통 한옥 마당';
+        res.lighting = 'natural';
+      } else if (/서울|골목|도심|거리|네온|야경/.test(t)) {
+        res.locationEn = 'vibrant Seoul city street at night with glowing neon reflections';
+        res.locationKo = '네온사인이 빛나는 서울 밤거리';
+        res.lighting = 'neon';
+      } else if (/카페|커피|창가/.test(t)) {
+        res.locationEn = 'cozy sunlit minimalist cafe interior with wooden table';
+        res.locationKo = '따뜻한 미니멀 카페 실내';
+        res.lighting = 'natural';
+      } else if (/숲|나무|산|자연|캠핑/.test(t)) {
+        res.locationEn = 'lush misty pine forest with soft sunlight filtering through trees';
+        res.locationKo = '안개 낀 고요한 숲속';
+        res.lighting = 'volumetric';
+      } else if (/스튜디오|제품|모델/.test(t)) {
+        res.locationEn = 'clean minimalist photography studio backdrop';
+        res.locationKo = '깔끔한 미니멀 스튜디오';
+        res.lighting = 'rim';
+      }
+      return res;
+    }
+
+    function getCurrentModel() {
+      const list = state.mode === 'image' ? IMAGE_MODELS : state.mode === 'video' ? VIDEO_MODELS : MUSIC_MODELS;
+      const id = state.mode === 'image' ? state.imageModelId : state.mode === 'video' ? state.videoModelId : state.musicModelId;
+      return list.find(m => m.id === id) || list[0];
+    }
+
+    function buildOutputs() {
+      const model = getCurrentModel();
+      const lighting = LIGHTINGS.find(l => l.id === state.lightingId) || LIGHTINGS[0];
+      const shot = SHOT_SIZES.find(s => s.id === state.shotSizeId) || SHOT_SIZES[0];
+      const lens = LENSES.find(l => l.id === state.lensId) || LENSES[0];
+      const vStyle = VIDEO_STYLES.find(v => v.id === state.videoStyleId) || VIDEO_STYLES[0];
+      const motion = CAMERA_MOTIONS.find(m => m.id === state.motionId) || CAMERA_MOTIONS[0];
+      const angle = CAMERA_ANGLES.find(a => a.id === state.angleId) || CAMERA_ANGLES[0];
+      const bgm = bgmList.find(b => b.id === state.selectedBgmId) || bgmList[0];
+      const mGenre = MUSIC_GENRES.find(g => g.id === state.musicGenreId) || MUSIC_GENRES[0];
+      const mMood = MUSIC_MOODS.find(m => m.id === state.musicMoodId) || MUSIC_MOODS[0];
+      const nGender = GENDERS.find(g => g.id === state.narrationGenderId) || GENDERS[0];
+      const nAge = AGES.find(a => a.id === state.narrationAgeId) || AGES[0];
+      const aGender = GENDERS.find(g => g.id === state.actorGenderId) || GENDERS[0];
+      const aAge = AGES.find(a => a.id === state.actorAgeId) || AGES[0];
+      const emotion = EMOTIONS.find(e => e.id === state.emotionId) || EMOTIONS[0];
+      const subtitle = SUBTITLES.find(s => s.id === state.subtitleId) || SUBTITLES[0];
+      const mVocal = MUSIC_VOCALS.find(v => v.id === state.musicVocalId) || MUSIC_VOCALS[0];
+      const neg = state.mode === 'music'
+        ? 'distortion, clipping, muddy mix, harsh noise, off-key melody, low bitrate'
+        : 'low quality, blurry, out of focus, watermark, text overlay, distorted hands, extra fingers, deformed face, flickering, artificial plastic skin';
+      const credit = state.includeCredit ? ' [Credit: Gaudi1974]' : '';
+
+      const base = `${state.scene.subjectEn}, set in ${state.scene.locationEn}, ${shot.en}, ${lens.en}, ${lighting.en}`;
+      let en = '';
+      if (state.mode === 'image') {
+        en = state.imageModelId === 'midjourney'
+          ? `${base}, photorealistic ultra-detailed still frame. --ar ${state.aspectRatio} --v 6.1 --no blurry watermark text${credit}`
+          : `[IMAGE | ${state.aspectRatio} | ${model.name}] ${base}, photorealistic ultra-detailed still frame.${credit}`;
+      } else if (state.mode === 'video') {
+        const dMap = { '5초': '5-second', '10초': '10-second', '15초': '15-second', '30초': '30-second', '1분': '60-second' };
+        en = state.videoModelId === 'minimax'
+          ? `[${vStyle.ko} | ${state.aspectRatio}] ${state.scene.subjectEn}, ${state.scene.locationEn}. [${motion.en}, ${angle.en}, ${state.fps}] ${lighting.en}. Audio: ${bgm.en}.${credit}`
+          : `[VIDEO | ${state.aspectRatio} | ${model.name}] ${vStyle.en}. ${base}. Cinematography: ${dMap[state.duration]} continuous shot. ${angle.en}. ${motion.en}. ${state.fps}. Audio: ${bgm.en}.${credit}`;
+      } else {
+        en = `[MUSIC | ${model.name}] ${mGenre.en}, ${mMood.en} atmosphere, inspired by: ${state.scene.subjectEn}. Narration: ${nGender.en} in ${nAge.en}. Actor: ${aGender.en} in ${aAge.en}. Emotion: ${emotion.en}. Subtitle: ${subtitle.en}. ${mVocal.en}. Studio-quality warm master.${credit}`;
+      }
+
+      const ratioUsage = ASPECT_RATIOS.find(a => a.value === state.aspectRatio)?.usage || '';
+      const modeLabel = state.mode === 'image' ? '이미지' : state.mode === 'video' ? '동영상' : '음악';
+      const koLines = [
+        `• 모드 / 모델: ${modeLabel} · ${model.name}`,
+        `• 주제 설명: ${state.scene.subjectKo}`,
+      ];
+      if (state.mode !== 'music') {
+        koLines.push(`• 화면 비율: ${state.aspectRatio} (${ratioUsage})`);
+        koLines.push(`• 배경: ${state.scene.locationKo}`);
+        koLines.push(`• 샷 / 렌즈: ${shot.ko} · ${lens.ko}`);
+        koLines.push(`• 조명: ${lighting.ko}`);
+      } else {
+        koLines.push(`• 장르: ${mGenre.ko}`);
+        koLines.push(`• 무드 / 분위기: ${mMood.ko}`);
+        koLines.push(`• 나레이션: ${nGender.ko} · ${nAge.ko}`);
+        koLines.push(`• 배우: ${aGender.ko} · ${aAge.ko}`);
+        koLines.push(`• 감정: ${emotion.ko}`);
+        koLines.push(`• 자막: ${subtitle.ko}`);
+        koLines.push(`• 보컬: ${mVocal.ko}`);
+      }
+      if (state.mode === 'video') {
+        koLines.push(`• 스타일: ${vStyle.ko}`);
+        koLines.push(`• 길이 / 프레임: ${state.duration} · ${state.fps}`);
+        koLines.push(`• 카메라 무빙: ${motion.ko}`);
+        koLines.push(`• 카메라 앵글: ${angle.ko}`);
+        koLines.push(`• 배경음악(BGM): ${bgm.title}`);
+      }
+
+      const jsonObj = {
+        mode: state.mode,
+        targetModel: model.name,
+        ...(state.mode !== 'music' ? { aspectRatio: state.aspectRatio } : {}),
+        scene: state.scene,
+        ...(state.mode !== 'music' ? {
+          camera: {
+            shotSize: shot.en,
+            lens: lens.en,
+            lighting: lighting.en,
+            ...(state.mode === 'video' ? { style: vStyle.ko, duration: state.duration, fps: state.fps, motion: motion.en, angle: angle.en } : {})
+          }
+        } : {
+          music: {
+            genre: mGenre.en,
+            mood: mMood.en,
+            narration: `${nGender.en} (${nAge.en})`,
+            actor: `${aGender.en} (${aAge.en})`,
+            emotion: emotion.en,
+            subtitle: subtitle.en,
+            vocal: mVocal.en,
+          }
+        }),
+        ...(state.mode === 'video' ? { audio: { bgm: bgm.title, prompt: bgm.en } } : {}),
+        prompt: en,
+        negativePrompt: neg,
+      };
+
+      return { en, ko: koLines.join('\n'), neg, json: JSON.stringify(jsonObj, null, 2) };
+    }
+
+    // --- 렌더링 ---
+    function renderAll() {
+      const btnImg = document.getElementById('btn-mode-image');
+      const btnVid = document.getElementById('btn-mode-video');
+      const btnMus = document.getElementById('btn-mode-music');
+      const activeCls = 'flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-white text-indigo-600 shadow-sm';
+      const idleCls = 'flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-slate-900';
+      btnImg.className = state.mode === 'image' ? activeCls : idleCls;
+      btnVid.className = state.mode === 'video' ? activeCls : idleCls;
+      btnMus.className = state.mode === 'music' ? activeCls : idleCls;
+
+      document.getElementById('ratios-card').style.display = state.mode === 'music' ? 'none' : 'block';
+      document.getElementById('camera-card').style.display = state.mode === 'music' ? 'none' : 'block';
+      document.getElementById('video-options-card').style.display = state.mode === 'video' ? 'block' : 'none';
+      document.getElementById('music-options-card').style.display = state.mode === 'music' ? 'block' : 'none';
+      document.getElementById('model-section-title').textContent = `타겟 AI 모델 (${state.mode === 'image' ? '이미지 7종' : state.mode === 'video' ? '동영상 6종' : '음악 3종'})`;
+      document.getElementById('saved-count').textContent = state.savedItems.length;
+
+      // 프리셋
+      document.getElementById('presets-container').innerHTML = QUICK_PRESETS.map((p, i) =>
+        `<button onclick="applyPreset(${i})" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-[11px] font-semibold text-slate-600 transition-colors">+ ${p.label}</button>`
+      ).join('');
+
+      // 모델
+      const models = state.mode === 'image' ? IMAGE_MODELS : state.mode === 'video' ? VIDEO_MODELS : MUSIC_MODELS;
+      const curModelId = state.mode === 'image' ? state.imageModelId : state.mode === 'video' ? state.videoModelId : state.musicModelId;
+      document.getElementById('models-container').innerHTML = models.map(m => {
+        const active = m.id === curModelId;
+        return `<button onclick="selectModel('${m.id}')" class="p-2.5 rounded-xl border text-left transition-all ${active ? 'border-indigo-600 bg-indigo-50/70 text-indigo-900 shadow-sm' : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'}">
+          <div class="text-xs font-bold truncate">${m.name}</div>
+          <div class="text-[10px] text-slate-500 mt-0.5 truncate">${m.desc}</div>
+        </button>`;
+      }).join('');
+
+      // 비율
+      document.getElementById('ratios-container').innerHTML = ASPECT_RATIOS.map(ar => {
+        const active = state.aspectRatio === ar.value;
+        return `<button onclick="state.aspectRatio='${ar.value}';renderAll();" class="py-2 px-1.5 rounded-xl border text-center transition-all ${active ? 'border-indigo-600 bg-indigo-600 text-white shadow-sm' : 'border-slate-200 bg-slate-50/60 hover:bg-slate-100 text-slate-700'}">
+          <div class="text-xs font-extrabold">${ar.label}</div>
+          <div class="text-[10px] mt-0.5 ${active ? 'text-indigo-100' : 'text-slate-500'}">${ar.usage}</div>
+        </button>`;
+      }).join('');
+
+      // 조명, 샷, 렌즈
+      document.getElementById('lightings-container').innerHTML = LIGHTINGS.map(l =>
+        `<button onclick="state.lightingId='${l.id}';renderAll();" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-all ${state.lightingId === l.id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">${l.ko}</button>`
+      ).join('');
+      document.getElementById('shots-container').innerHTML = SHOT_SIZES.map(s =>
+        `<button onclick="state.shotSizeId='${s.id}';renderAll();" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-all ${state.shotSizeId === s.id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">${s.ko}</button>`
+      ).join('');
+      document.getElementById('lenses-container').innerHTML = LENSES.map(l =>
+        `<button onclick="state.lensId='${l.id}';renderAll();" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-all ${state.lensId === l.id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">${l.ko}</button>`
+      ).join('');
+
+      // 동영상 옵션
+      document.getElementById('video-styles-container').innerHTML = VIDEO_STYLES.map(st =>
+        `<button onclick="state.videoStyleId='${st.id}';renderAll();" class="flex items-center justify-center gap-1.5 py-2.5 rounded-xl border text-xs font-bold transition-all ${state.videoStyleId === st.id ? 'border-indigo-600 bg-indigo-50 text-indigo-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}">
+          <i data-lucide="${st.icon}" class="w-3.5 h-3.5"></i>
+          <span>${st.ko}</span>
+        </button>`
+      ).join('');
+      document.getElementById('durations-container').innerHTML = DURATIONS.map(d =>
+        `<button onclick="state.duration='${d}';renderAll();" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${state.duration === d ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">${d}</button>`
+      ).join('');
+      document.getElementById('fps-container').innerHTML = FPS_OPTIONS.map(f =>
+        `<button onclick="state.fps='${f}';renderAll();" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${state.fps === f ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">${f}</button>`
+      ).join('');
+      document.getElementById('motions-container').innerHTML = CAMERA_MOTIONS.map(m =>
+        `<button onclick="state.motionId='${m.id}';renderAll();" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-all ${state.motionId === m.id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">${m.ko}</button>`
+      ).join('');
+      document.getElementById('angles-container').innerHTML = CAMERA_ANGLES.map(a =>
+        `<button onclick="state.angleId='${a.id}';renderAll();" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-all ${state.angleId === a.id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">${a.ko}</button>`
+      ).join('');
+
+      // BGM
+      document.getElementById('bgm-moods-container').innerHTML = BGM_MOODS.map(m =>
+        `<button onclick="state.bgmMood='${m}';renderAll();" class="px-2 py-1 rounded-md text-[10px] font-semibold transition-colors ${state.bgmMood === m ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${m}</button>`
+      ).join('');
+
+      const q = state.bgmSearch.trim().toLowerCase();
+      document.getElementById('pixabay-link').href = `https://pixabay.com/music/search/${encodeURIComponent(state.bgmSearch || 'cinematic')}/`;
+      const filteredBgm = bgmList.filter(b => b.id === 'none' || ((state.bgmMood === '전체' || b.mood === state.bgmMood) && (!q || b.title.toLowerCase().includes(q) || b.mood.toLowerCase().includes(q))));
+      document.getElementById('bgm-list-container').innerHTML = filteredBgm.map(b =>
+        `<button onclick="state.selectedBgmId='${b.id}';renderAll();" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-all ${state.selectedBgmId === b.id ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
+          <i data-lucide="volume-2" class="w-3 h-3"></i>
+          <span>${b.title}</span>
+        </button>`
+      ).join('');
+
+      // 음악 모드 옵션
+      document.getElementById('music-genres-container').innerHTML = MUSIC_GENRES.map(g =>
+        `<button onclick="state.musicGenreId='${g.id}';renderAll();" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-all ${state.musicGenreId === g.id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">${g.ko}</button>`
+      ).join('');
+      document.getElementById('music-moods-container').innerHTML = MUSIC_MOODS.map(m =>
+        `<button onclick="state.musicMoodId='${m.id}';renderAll();" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-all ${state.musicMoodId === m.id ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">${m.ko}</button>`
+      ).join('');
+      document.getElementById('narration-gender-container').innerHTML = GENDERS.map(g =>
+        `<button onclick="state.narrationGenderId='${g.id}';renderAll();" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-all ${state.narrationGenderId === g.id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">${g.ko}</button>`
+      ).join('');
+      document.getElementById('narration-age-container').innerHTML = AGES.map(a =>
+        `<button onclick="state.narrationAgeId='${a.id}';renderAll();" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-all ${state.narrationAgeId === a.id ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">${a.ko}</button>`
+      ).join('');
+      document.getElementById('actor-gender-container').innerHTML = GENDERS.map(g =>
+        `<button onclick="state.actorGenderId='${g.id}';renderAll();" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-all ${state.actorGenderId === g.id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">${g.ko}</button>`
+      ).join('');
+      document.getElementById('actor-age-container').innerHTML = AGES.map(a =>
+        `<button onclick="state.actorAgeId='${a.id}';renderAll();" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-all ${state.actorAgeId === a.id ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">${a.ko}</button>`
+      ).join('');
+      document.getElementById('emotions-container').innerHTML = EMOTIONS.map(e =>
+        `<button onclick="state.emotionId='${e.id}';renderAll();" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-all ${state.emotionId === e.id ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">${e.ko}</button>`
+      ).join('');
+      document.getElementById('subtitles-container').innerHTML = SUBTITLES.map(s =>
+        `<button onclick="state.subtitleId='${s.id}';renderAll();" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-all ${state.subtitleId === s.id ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">${s.ko}</button>`
+      ).join('');
+      document.getElementById('music-vocal-container').innerHTML = MUSIC_VOCALS.map(v =>
+        `<button onclick="state.musicVocalId='${v.id}';renderAll();" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-all ${state.musicVocalId === v.id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">${v.ko}</button>`
+      ).join('');
+
+      // 출력 탭
+      const tabs = [
+        { id: 'en', label: 'EN (영어)' },
+        { id: 'ko', label: 'KO (요약)' },
+        { id: 'neg', label: 'NEG' },
+        { id: 'json', label: 'JSON' },
+      ];
+      document.getElementById('output-tabs').innerHTML = tabs.map(t =>
+        `<button onclick="state.outputTab='${t.id}';renderAll();" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${state.outputTab === t.id ? 'bg-white text-indigo-600 shadow-sm border border-slate-200/80' : 'text-slate-500 hover:text-slate-800'}">${t.label}</button>`
+      ).join('');
+
+      const out = buildOutputs();
+      document.getElementById('output-text').textContent = out[state.outputTab];
+      document.getElementById('open-model-btn-text').textContent = `복사하고 ${getCurrentModel().name} 열기`;
+
+      // 저장함 렌더링
+      renderSaved();
+      lucide.createIcons();
+    }
+
+    function renderSaved() {
+      const el = document.getElementById('saved-list');
+      if (state.savedItems.length === 0) {
+        el.innerHTML = '<p class="text-xs text-slate-400 text-center py-10">저장된 프롬프트가 없습니다.</p>';
+        return;
+      }
+      el.innerHTML = state.savedItems.map(item => `
+        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="text-xs font-bold text-slate-800">${item.title}</div>
+              <div class="text-[10px] text-slate-500">${item.model} · ${item.aspectRatio} · ${item.createdAt}</div>
+            </div>
+            <button onclick="deleteSaved(${item.id})" class="p-1 text-slate-400 hover:text-rose-600">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <p class="text-[11px] font-mono text-slate-600 line-clamp-3">${item.prompt}</p>
+          <button onclick="copyText(decodeURIComponent('${encodeURIComponent(item.prompt)}'), '저장된 프롬프트를 복사했습니다.')" class="w-full py-1.5 rounded-lg bg-white border border-slate-200 text-[11px] font-semibold text-slate-700 hover:bg-slate-100">복사하기</button>
+        </div>
+      `).join('');
+    }
+
+    // --- 액션 ---
+    function setMode(m) { state.mode = m; renderAll(); }
+    function selectModel(id) {
+      if (state.mode === 'image') state.imageModelId = id;
+      else if (state.mode === 'video') state.videoModelId = id;
+      else state.musicModelId = id;
+      renderAll();
+    }
+    function toggleCredit(val) { state.includeCredit = val; renderAll(); }
+
+    function applySceneInput() {
+      const input = document.getElementById('input-scene');
+      if (!input.value.trim()) return;
+      const parsed = parseKoreanInput(input.value);
+      state.scene = {
+        subjectKo: parsed.subjectKo,
+        subjectEn: parsed.subjectEn,
+        locationKo: parsed.locationKo,
+        locationEn: parsed.locationEn,
+      };
+      if (parsed.lighting) state.lightingId = parsed.lighting;
+      input.value = '';
+      showToast('장면과 배경이 자동 업데이트되었습니다.');
+      renderAll();
+    }
+
+    function applyPreset(idx) {
+      const p = QUICK_PRESETS[idx];
+      state.scene = {
+        subjectKo: p.text,
+        subjectEn: p.subjectEn,
+        locationKo: p.locationKo,
+        locationEn: p.locationEn,
+      };
+      state.lightingId = p.lighting;
+      showToast(`'${p.label}' 프리셋이 적용되었습니다.`);
+      renderAll();
+    }
+
+    function addCustomBgm() {
+      const input = document.getElementById('custom-bgm-input');
+      const title = input.value.trim();
+      if (!title) return;
+      const item = { id: 'custom-' + Date.now(), title, mood: '직접 추가', en: `background music style: ${title}` };
+      bgmList.push(item);
+      state.selectedBgmId = item.id;
+      input.value = '';
+      showToast(`'${title}' BGM이 추가되었습니다.`);
+      renderAll();
+    }
+
+    function copyActiveOutput() {
+      copyText(buildOutputs()[state.outputTab]);
+    }
+
+    function copyAndOpenModel() {
+      const model = getCurrentModel();
+      copyText(buildOutputs().en, `복사 완료! ${model.name} 창을 엽니다.`);
+      window.open(model.url, '_blank', 'noopener,noreferrer');
+    }
+
+    function saveSnapshot() {
+      const model = getCurrentModel();
+      const item = {
+        id: Date.now(),
+        title: state.scene.subjectKo.slice(0, 26),
+        model: model.name,
+        aspectRatio: state.aspectRatio,
+        prompt: buildOutputs().en,
+        createdAt: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }),
+      };
+      state.savedItems = [item, ...state.savedItems].slice(0, 20);
+      try { localStorage.setItem('prompt_studio_html_saved', JSON.stringify(state.savedItems)); } catch {}
+      showToast('저장함에 스냅샷이 저장되었습니다.');
+      renderAll();
+    }
+
+    function deleteSaved(id) {
+      state.savedItems = state.savedItems.filter(i => i.id !== id);
+      try { localStorage.setItem('prompt_studio_html_saved', JSON.stringify(state.savedItems)); } catch {}
+      renderAll();
+    }
+
+    function setMobileTab(tab) {
+      state.mobileTab = tab;
+      const secB = document.getElementById('section-build');
+      const secO = document.getElementById('section-output');
+      const tabB = document.getElementById('mob-tab-build');
+      const tabO = document.getElementById('mob-tab-output');
+      if (tab === 'build') {
+        secB.classList.remove('hidden');
+        secO.classList.add('hidden');
+        secO.classList.add('md:block');
+        tabB.className = 'flex flex-col items-center justify-center gap-1 text-[10px] font-semibold text-indigo-600';
+        tabO.className = 'flex flex-col items-center justify-center gap-1 text-[10px] font-semibold text-slate-500';
+      } else {
+        secB.classList.add('hidden');
+        secB.classList.add('md:block');
+        secO.classList.remove('hidden');
+        tabO.className = 'flex flex-col items-center justify-center gap-1 text-[10px] font-semibold text-indigo-600';
+        tabB.className = 'flex flex-col items-center justify-center gap-1 text-[10px] font-semibold text-slate-500';
+      }
+    }
+
+    function openDrawer(open) {
+      document.getElementById('drawer-saved').classList.toggle('hidden', !open);
+      if (open) { renderSaved(); lucide.createIcons(); }
+    }
+
+    function openQa(open) {
+      document.getElementById('drawer-qa').classList.toggle('hidden', !open);
+      if (open) lucide.createIcons();
+    }
+
+    function askQa(preset) {
+      const input = document.getElementById('qa-input');
+      const q = (preset || input.value).trim();
+      if (!q) return;
+      input.value = '';
+      const box = document.getElementById('qa-messages');
+      box.innerHTML += `<div class="flex justify-end"><div class="max-w-[85%] px-3.5 py-2.5 rounded-2xl rounded-br-sm bg-indigo-600 text-white text-xs leading-relaxed">${q}</div></div>`;
+      const found = QA_DICT.find(d => d.keys.some(k => q.toLowerCase().includes(k)));
+      const ans = found
+        ? found.answer
+        : `'${q}'에 대한 기본 설명입니다. 현재 단일 HTML 배포 버전에서는 주요 촬영 용어(아나모픽, 달리 인/줌인, 골든아워, FPS, 로우키) 가이드를 오프라인으로 바로 확인할 수 있습니다.`;
+      setTimeout(() => {
+        box.innerHTML += `<div class="flex justify-start"><div class="max-w-[85%] px-3.5 py-2.5 rounded-2xl rounded-bl-sm bg-slate-100 text-slate-800 text-xs leading-relaxed">${ans}</div></div>`;
+        box.scrollTop = box.scrollHeight;
+      }, 250);
+    }
+
+    // 이벤트 바인딩
+    document.getElementById('input-scene').addEventListener('keydown', e => { if (e.key === 'Enter') applySceneInput(); });
+    document.getElementById('bgm-search').addEventListener('input', e => { state.bgmSearch = e.target.value; renderAll(); });
+    document.getElementById('custom-bgm-input').addEventListener('keydown', e => { if (e.key === 'Enter') addCustomBgm(); });
+    document.getElementById('qa-input').addEventListener('keydown', e => { if (e.key === 'Enter') askQa(); });
+
+    // 초기화 & 인트로 타이머
+    window.addEventListener('load', () => {
+      renderAll();
+      setTimeout(() => {
+        const intro = document.getElementById('intro-screen');
+        intro.classList.add('opacity-0');
+        setTimeout(() => {
+          intro.classList.add('hidden');
+          const app = document.getElementById('app');
+          app.classList.remove('hidden');
+          app.classList.add('flex');
+          lucide.createIcons();
+        }, 500);
+      }, 1700);
+    });
+  </script>
+</body>
+</html>
